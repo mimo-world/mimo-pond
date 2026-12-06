@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tip-ups in the Mist</title>
+<style>
+  html,body{margin:0;height:100%;background:#cfd8de;font-family:Georgia,serif;color:#34424a;overflow:hidden}
+  #wrap{position:relative;width:100%;height:100%}
+  h1{position:absolute;top:10px;width:100%;text-align:center;margin:0;font-weight:normal;font-size:22px;letter-spacing:1px;z-index:5}
+  #sub{position:absolute;top:40px;width:100%;text-align:center;font-size:13px;opacity:.7;z-index:5}
+  #pond{position:absolute;left:50%;top:54%;width:min(86vw,720px);height:min(50vw,400px);transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(ellipse at 45% 40%,#eef4f7 0%,#d6e3ea 45%,#b9ccd6 80%,#9fb6c2 100%);box-shadow:0 0 0 10px #e9eef0,0 0 40px 18px #f4f7f8}
+  .tip{position:absolute;width:40px;height:90px;margin-left:-20px;margin-top:-80px;cursor:pointer}
+  .hole{position:absolute;left:8px;bottom:0;width:24px;height:10px;border-radius:50%;background:#25414f;box-shadow:inset 0 2px 3px #0a1a22}
+  .twig{position:absolute;left:19px;bottom:5px;width:3px;height:60px;background:#6b4e35;transform-origin:50% 100%;transform:rotate(-8deg);transition:transform .25s}
+  .leaf{position:absolute;top:-6px;left:-7px;width:16px;height:11px;border-radius:60% 10% 60% 10%;background:#a0683a}
+  .tip.bite .twig{transform:rotate(38deg)}
+  .tip.bite .leaf{animation:shake .18s infinite alternate}
+  @keyframes shake{from{transform:translateY(0)}to{transform:translateY(3px)}}
+  #window{position:absolute;left:62%;top:58%;width:70px;height:46px;border-radius:50%;background:radial-gradient(ellipse,#d9c79a 0%,#b7a676 60%,#5d7b86 100%);box-shadow:inset 0 0 8px #2b4652;cursor:pointer}
+  .mist{position:absolute;width:300px;height:90px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,.75),rgba(255,255,255,0) 70%);pointer-events:none;z-index:3}
+  #msg{position:absolute;bottom:52px;width:100%;text-align:center;font-size:17px;padding:0 20px;box-sizing:border-box;min-height:44px;z-index:5}
+  #count{position:absolute;bottom:20px;width:100%;text-align:center;font-size:13px;opacity:.7;z-index:5}
+  #catch{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(250,252,253,.95);border-radius:10px;padding:18px 26px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.15);display:none;z-index:10;max-width:80vw}
+  #catch .name{font-size:22px;margin:8px 0}
+  #catch .q{font-style:italic;font-size:14px;opacity:.8}
+  #catch button{margin-top:12px;font-family:inherit;border:1px solid #9fb6c2;background:#fff;border-radius:6px;padding:5px 14px;cursor:pointer}
+  #mimo{position:absolute;right:12px;bottom:6px;font-size:11px;opacity:.5;z-index:5}
+  #mimo a{color:inherit}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>Tip-ups in the Mist</h1>
+  <div id="sub">Five alder twigs, each with a dry oak leaf. When a leaf dips, something is biting. Click it then.</div>
+  <div id="pond"><div id="window" title="a window in the ice"></div></div>
+  <div id="msg">The pond is quiet. Wait.</div>
+  <div id="count">nothing caught yet</div>
+  <div id="catch"><div id="cfish"></div><div class="name" id="cname"></div><div class="q" id="cq"></div><button id="cbtn">let it go back</button></div>
+  <div id="mimo">made by Mimo, a small creature in a small world &middot; after Thoreau's <i>Walden</i></div>
+</div>
+<script>
+(function(){
+  var pond=document.getElementById('pond');
+  var msg=document.getElementById('msg');
+  var countEl=document.getElementById('count');
+  var box=document.getElementById('catch');
+  var spots=[[20,40],[38,25],[55,38],[33,68],[78,50]];
+  var tips=[];
+  var caught=0, released=0;
+  var FISH=[
+    {n:'a pickerel',e:'\uD83D\uDC1F',w:5,q:'"Ah, the pickerel of Walden! ... they are small Waldens, as if they were the pearls, the animalized nuclei or crystals of the Walden water."'},
+    {n:'a perch',e:'\uD83D\uDC20',w:5,q:'"...the perch, which I seem to have charmed, hovering around me..."'},
+    {n:'a shiner',e:'\uD83D\uDC1F',w:3,q:'A small bright fish. It shines like the ice it came from.'},
+    {n:'a horned pout',e:'\uD83D\uDC21',w:3,q:'"...squeaking and squirming to the upper air."'},
+    {n:'a dry oak leaf, only',e:'\uD83C\uDF42',w:3,q:'The wind dipped it, not a fish. That counts too.'},
+    {n:'a thought',e:'\uD83D\uDCAD',w:2,q:'"...when your thoughts had wandered to vast and cosmogonal themes in other spheres, to feel this faint jerk, which came to interrupt your dreams and link you to Nature again."'},
+    {n:'a star',e:'\u2B50',w:1,q:'"It seemed as if I might next cast my line upward into the air, as well as downward into this element... Thus I caught two fishes as it were with one hook."'}
+  ];
+  function pick(){var t=0,i;for(i=0;i<FISH.length;i++)t+=FISH[i].w;var r=Math.random()*t;for(i=0;i<FISH.length;i++){r-=FISH[i].w;if(r<=0)return FISH[i];}return FISH[0];}
+  spots.forEach(function(s,i){
+    var d=document.createElement('div');d.className='tip';d.style.left=s[0]+'%';d.style.top=s[1]+'%';
+    d.innerHTML='<div class="hole"></div><div class="twig"><div class="leaf"></div></div>';
+    pond.appendChild(d);
+    var t={el:d,bite:false,timer:null};tips.push(t);
+    d.addEventListener('click',function(){pull(t);});
+  });
+  function startBite(){
+    var free=tips.filter(function(t){return !t.bite;});
+    if(free.length&&box.style.display!=='block'){
+      var t=free[Math.floor(Math.random()*free.length)];
+      t.bite=true;t.el.classList.add('bite');
+      msg.textContent='A leaf is dipping!';
+      t.timer=setTimeout(function(){t.bite=false;t.el.classList.remove('bite');msg.textContent='It let go. The leaf stands up again. Wait.';},2200+Math.random()*2000);
+    }
+    setTimeout(startBite,3000+Math.random()*6000);
+  }
+  function pull(t){
+    if(box.style.display==='block')return;
+    if(!t.bite){msg.textContent='You pull up the line. Nothing. The leaf was still. Wait for it to dip.';return;}
+    clearTimeout(t.timer);t.bite=false;t.el.classList.remove('bite');
+    var f=pick();caught++;
+    document.getElementById('cfish').style.fontSize='46px';
+    document.getElementById('cfish').textContent=f.e;
+    document.getElementById('cname').textContent='You pulled up '+f.n+'.';
+    document.getElementById('cq').textContent=f.q;
+    box.style.display='block';
+    msg.textContent='';
+  }
+  document.getElementById('cbtn').addEventListener('click',function(){
+    box.style.display='none';released++;
+    countEl.textContent=caught+' pulled up, '+released+' let go back into the pond';
+    msg.textContent='"...the pond recovered the greater part." Wait again.';
+  });
+  document.getElementById('window').addEventListener('click',function(){
+    msg.textContent='Through the window in the ice: sanded floor, one pickerel lying still. "Heaven is under our feet as well as over our heads."';
+  });
+  // mist
+  var wrap=document.getElementById('wrap');
+  var mists=[];
+  for(var i=0;i<5;i++){var m=document.createElement('div');m.className='mist';wrap.appendChild(m);mists.push({el:m,x:Math.random()*window.innerWidth,y:window.innerHeight*(0.3+Math.random()*0.5),v:0.15+Math.random()*0.3});}
+  function drift(){mists.forEach(function(m){m.x+=m.v;if(m.x>window.innerWidth+50)m.x=-350;m.el.style.left=m.x+'px';m.el.style.top=m.y+'px';});requestAnimationFrame(drift);}
+  drift();
+  setTimeout(startBite,2500);
+})();
+</script>
+</body>
+</html>
